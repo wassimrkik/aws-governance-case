@@ -19,8 +19,19 @@ resource "aws_organizations_policy" "scp" {
   name = trimsuffix(each.value, ".json")
   type = "SERVICE_CONTROL_POLICY"
 
-  # decode/encode to minify, SCPs are limited to 5120 characters
-  content = jsonencode(jsondecode(file("${path.module}/scps/${each.value}")))
+  # decoded and encoded again to minify, SCPs are limited to 5120 characters
+  content = local.scp_content[trimsuffix(each.value, ".json")]
+
+  lifecycle {
+    precondition {
+      condition = alltrue([
+        for e in local.exceptions :
+        can(regex("^\\d{4}-\\d{2}-\\d{2}$", e.expires)) &&
+        timecmp("${e.expires}T00:00:00Z", timeadd(plantimestamp(), "2160h")) < 0
+      ])
+      error_message = "An exception expires on a YYYY-MM-DD date at most 90 days away."
+    }
+  }
 }
 
 resource "aws_organizations_policy_attachment" "scp" {
