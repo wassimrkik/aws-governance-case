@@ -28,6 +28,7 @@ jobs:
           - 02-bootstrap/02-foundation
           - 03-accounts
           - 04-identity
+          - 05-guardrails
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
