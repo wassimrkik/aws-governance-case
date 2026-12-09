@@ -12,6 +12,7 @@ per account.
 + **Access by group and OU**: IAM Identity Center permission sets are assigned to groups synced from Entra ID with SCIM.
 + **Guardrails as files**: One service control policy (SCP) per JSON file, attached to OUs and tried on a staging OU first.
 + **Account baseline**: Every account gets the same starting settings from a CloudFormation StackSet, as soon as it joins an OU.
++ **Organization trail**: One CloudTrail trail records every account and region into the `log-archive` account.
 + **Exceptions that expire**: An account can be exempt from one SCP until a date, with the reason kept in git.
 + **Drift detection**: A daily plan of every layer opens an issue when AWS no longer matches `main`.
 + **Keyless pipeline**: GitHub Actions plans on pull requests and applies on merge, using OIDC and no stored keys.
@@ -23,7 +24,7 @@ Layers are applied in this order, each with its own state.
 | Folder | What it manages |
 | --- | --- |
 | `01-organization` | OU tree |
-| `02-bootstrap` | Deployment and security accounts, state bucket, GitHub OIDC and pipeline roles. Run once by hand |
+| `02-bootstrap` | Deployment and security accounts, state bucket, organization trail, GitHub OIDC and pipeline roles. Run once by hand |
 | `03-baseline` | StackSets with the settings every account starts with, in `baseline.yaml`, and the AWS Config bucket. Run from the deployment account |
 | `04-accounts` | All other accounts |
 | `05-identity` | Permission sets and group assignments per OU |
@@ -43,6 +44,7 @@ them.
 | Checks, plan on pull request, apply on merge | Running |
 | Daily drift detection | Running |
 | Account baseline with AWS Config | Applied |
+| Organization trail | Applied |
 | Shared services | Designed, not built |
 | Exceptions with an expiry date | Running |
 | Permissions boundary for team roles | Built, on `PolicyStaging` first |
@@ -57,12 +59,14 @@ You need Terraform 1.10 or later and credentials for the management account.
 On a new organization, follow [02-bootstrap/README.md](02-bootstrap/README.md)
 first.
 
-First, enable SCPs on the organization root and let StackSets deploy across
-the organization. This is done once, in the management account:
+First, enable SCPs on the organization root, let StackSets deploy across the
+organization and let CloudTrail read it. This is done once, in the management
+account:
 
 ```bash
 aws organizations enable-policy-type --root-id <r-xxxx> --policy-type SERVICE_CONTROL_POLICY
 aws cloudformation activate-organizations-access
+aws organizations enable-aws-service-access --service-principal cloudtrail.amazonaws.com
 ```
 
 Then, copy the backend settings into the layer and set the state bucket:
