@@ -187,6 +187,37 @@ resource "aws_iam_role_policy" "pipeline_apply" {
   policy = data.aws_iam_policy_document.pipeline_apply.json
 }
 
+# the baseline StackSet is run from the deployment account, by the pipeline roles themselves
+resource "aws_iam_role_policy_attachment" "pipeline_plan_baseline" {
+  provider = aws.deployment
+  for_each = toset([
+    "arn:aws:iam::aws:policy/AWSOrganizationsReadOnlyAccess",
+    "arn:aws:iam::aws:policy/AWSCloudFormationReadOnlyAccess",
+  ])
+
+  role       = aws_iam_role.pipeline_plan.name
+  policy_arn = each.value
+}
+
+resource "aws_iam_role_policy_attachment" "pipeline_apply_baseline" {
+  provider = aws.deployment
+  for_each = toset([
+    "arn:aws:iam::aws:policy/AWSOrganizationsReadOnlyAccess",
+    "arn:aws:iam::aws:policy/AWSCloudFormationFullAccess",
+  ])
+
+  role       = aws_iam_role.pipeline_apply.name
+  policy_arn = each.value
+}
+
+# needs aws cloudformation activate-organizations-access in the management account first
+resource "aws_organizations_delegated_administrator" "stacksets" {
+  provider = aws.management
+
+  account_id        = var.deployment_account_id
+  service_principal = "member.org.stacksets.cloudformation.amazonaws.com"
+}
+
 # Management account roles, only trusted by the pipeline roles above.
 
 data "aws_iam_policy_document" "trust_from_pipeline_plan" {
