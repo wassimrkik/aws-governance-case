@@ -13,8 +13,9 @@ per account.
 + **Guardrails as files**: One service control policy (SCP) per JSON file, attached to OUs and tried on a staging OU first.
 + **Account baseline**: Every account gets the same starting settings from a CloudFormation StackSet, as soon as it joins an OU.
 + **Organization trail**: One CloudTrail trail records every account and region into the `log-archive` account.
++ **Permissions boundary**: Teams can administer their accounts, and an SCP refuses any role created without the boundary the baseline provides.
 + **Exceptions that expire**: An account can be exempt from one SCP until a date, with the reason kept in git.
-+ **Drift detection**: A daily plan of every layer opens an issue when AWS no longer matches `main`.
++ **Drift detection**: A daily plan of every layer, and of the bootstrap, opens an issue when AWS no longer matches `main`.
 + **Keyless pipeline**: GitHub Actions plans on pull requests and applies on merge, using OIDC and no stored keys.
 
 ### Repository layout
@@ -45,7 +46,7 @@ them.
 | Daily drift detection | Running |
 | Account baseline with AWS Config | Applied |
 | Organization trail | Applied |
-| Shared services | Designed, not built |
+| Shared network and security tooling accounts | Designed, not built |
 | Exceptions with an expiry date | Running |
 | Permissions boundary for team roles | Built, on `PolicyStaging` first |
 
@@ -143,11 +144,12 @@ Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 | `trivy`, `checkov` | Pull request | Security scans |
 | `deploy` | Pull request | Plan of the layers the change touches and the ones that depend on them, with a read-only role, shown in the job summary |
 | `deploy` | Merge to main | Apply of those layers in order, from the `production` environment. A manual run applies all of them |
-| `drift` | Daily, or manual run | Plan of each layer, opens an issue if AWS differs from `main` |
+| `drift` | Daily, or manual run | Plan of each layer and of the bootstrap foundation, opens an issue if AWS differs from `main` |
 
 GitHub authenticates with OIDC to the deployment account, and from there
-assumes a governance role in the management account. The repository needs two
-variables, `DEPLOYMENT_ACCOUNT_ID` and `MANAGEMENT_ACCOUNT_ID`.
+assumes a governance role in the management account. The repository needs
+three variables: `DEPLOYMENT_ACCOUNT_ID`, `MANAGEMENT_ACCOUNT_ID`, and
+`OIDC_REPOSITORY` with the `github_repository` value given to the bootstrap.
 
 ## Drift
 
@@ -164,6 +166,11 @@ There are two ways to close the issue:
 
 The same check catches a failed deployment: a layer that did not apply stays
 different from `main` until it is fixed.
+
+The bootstrap foundation is checked the same way, although the pipeline never
+applies it: the state bucket, the pipeline roles and the organization trail
+are the things most worth knowing about if they change. That issue is closed
+by applying the bootstrap again by hand.
 
 ## Testing
 

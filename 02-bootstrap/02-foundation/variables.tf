@@ -9,6 +9,18 @@ variable "aws_profile" {
   default = null
 }
 
+variable "assume_role_arn" {
+  description = "Read only role in the management account, set by the drift check"
+  type        = string
+  default     = null
+}
+
+variable "member_role_name" {
+  description = "Role used in the deployment and log archive accounts, the drift check uses the read only one from the baseline"
+  type        = string
+  default     = "OrganizationAccountAccessRole"
+}
+
 variable "organization_name" {
   description = "Used in bucket and role names, keep it lowercase"
   type        = string

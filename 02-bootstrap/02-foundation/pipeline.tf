@@ -260,6 +260,9 @@ resource "aws_iam_role_policy_attachment" "governance_plan" {
     "arn:aws:iam::aws:policy/AWSOrganizationsReadOnlyAccess",
     "arn:aws:iam::aws:policy/AWSSSOReadOnly",
     "arn:aws:iam::aws:policy/AWSSSODirectoryReadOnly",
+    # the drift check also reads the bootstrap: governance roles and the trail
+    "arn:aws:iam::aws:policy/IAMReadOnlyAccess",
+    "arn:aws:iam::aws:policy/AWSCloudTrail_ReadOnlyAccess",
   ])
 
   role       = aws_iam_role.governance_plan.name
