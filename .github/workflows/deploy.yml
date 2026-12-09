@@ -21,6 +21,7 @@ env:
   TF_IN_AUTOMATION: "true"
   STATE_BUCKET: northstar-tfstate-${{ vars.DEPLOYMENT_ACCOUNT_ID }}
   ALL_LAYERS: '["01-organization","03-baseline","04-accounts","05-identity","06-guardrails"]'
+  TF_VAR_email_template: ${{ vars.ROOT_EMAIL_TEMPLATE }}
 
 jobs:
   changes:

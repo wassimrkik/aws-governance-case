@@ -1,14 +1,15 @@
 organization_name = "northstar"
-email_template    = "aws+%s@northstar.example"
 
+# the root email template is not in git, the pipeline gets it from a repository variable
+# the test organization is capped at 5 accounts, the commented ones wait for the quota increase
 accounts = {
-  network = { ou = "Infrastructure", owner = "platform" }
+  # network = { ou = "Infrastructure", owner = "platform" }
 
-  booking-dev  = { ou = "Workloads/Dev", owner = "booking" }
-  booking-test = { ou = "Workloads/Test", owner = "booking" }
-  booking-prod = { ou = "Workloads/Prod", owner = "booking" }
+  booking-dev = { ou = "Workloads/Dev", owner = "booking" }
+  # booking-test = { ou = "Workloads/Test", owner = "booking" }
+  # booking-prod = { ou = "Workloads/Prod", owner = "booking" }
 
-  flight-ops-prod = { ou = "Workloads/Prod", owner = "flight-ops" }
+  # flight-ops-prod = { ou = "Workloads/Prod", owner = "flight-ops" }
 
   policy-canary = { ou = "PolicyStaging", owner = "platform" }
 }
