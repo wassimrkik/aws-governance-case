@@ -2,9 +2,12 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "DenyLeaveOrg",
+      "Sid": "DenyLeaveOrgAndClose",
       "Effect": "Deny",
-      "Action": "organizations:LeaveOrganization",
+      "Action": [
+        "organizations:LeaveOrganization",
+        "account:CloseAccount"
+      ],
       "Resource": "*"
     }
   ]
