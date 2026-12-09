@@ -8,7 +8,7 @@ security accounts are created here too, because the baseline needs
 | Step | Creates | Runs against |
 | --- | --- | --- |
 | `01-account` | The deployment account in the `Infrastructure` OU, and `log-archive` and `security-tooling` in the `Security` OU | Management account |
-| `02-foundation` | State bucket and KMS key, GitHub OIDC provider, pipeline roles (deployment account); governance roles (management account) | Both |
+| `02-foundation` | State bucket and KMS key, GitHub OIDC provider, pipeline roles (deployment account); governance roles and the organization trail (management account); the trail bucket (`log-archive`) | All three |
 
 ## Order
 
@@ -21,11 +21,13 @@ security accounts are created here too, because the baseline needs
    ```
    Note the `deployment_account_id` output. New accounts can take a few
    minutes before their `OrganizationAccountAccessRole` can be assumed.
-3. Let StackSets deploy across the organization, from the management account.
-   `02-foundation` makes the deployment account its delegated administrator
-   and fails without this:
+3. Let StackSets and CloudTrail work across the organization, from the
+   management account. `02-foundation` makes the deployment account the
+   StackSets delegated administrator, creates the organization trail, and
+   fails without these:
    ```
    aws cloudformation activate-organizations-access
+   aws organizations enable-aws-service-access --service-principal cloudtrail.amazonaws.com
    ```
 4. `02-foundation`: put the account ID in its tfvars, then plan and apply the
    same way.
@@ -46,3 +48,5 @@ From then on every change goes through pull requests.
   assume governance roles.
 - Neither can close accounts, remove them from the organization, or turn off
   trusted access. Those are explicit human steps.
+- Neither has any CloudTrail permission. The trail that records what the
+  pipeline does is created here, by an administrator.

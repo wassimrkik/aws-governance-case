@@ -19,6 +19,12 @@ variable "deployment_account_id" {
   type        = string
 }
 
+variable "log_archive_account" {
+  description = "Name of the account from 01-account that keeps the organization trail"
+  type        = string
+  default     = "log-archive"
+}
+
 variable "github_repository" {
   description = "owner/name, or owner@id/name@id on repos with immutable OIDC subjects"
   type        = string
