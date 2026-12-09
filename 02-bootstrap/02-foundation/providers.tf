@@ -1,0 +1,38 @@
+locals {
+  default_tags = {
+    Organization = var.organization_name
+    ManagedBy    = "terraform"
+    Layer        = "bootstrap"
+  }
+}
+
+# only used by the aws_iam_policy_document data sources
+provider "aws" {
+  region  = var.aws_region
+  profile = var.aws_profile
+}
+
+provider "aws" {
+  alias   = "management"
+  region  = var.aws_region
+  profile = var.aws_profile
+
+  default_tags {
+    tags = local.default_tags
+  }
+}
+
+provider "aws" {
+  alias   = "deployment"
+  region  = var.aws_region
+  profile = var.aws_profile
+
+  assume_role {
+    role_arn     = "arn:aws:iam::${var.deployment_account_id}:role/OrganizationAccountAccessRole"
+    session_name = "terraform-bootstrap"
+  }
+
+  default_tags {
+    tags = local.default_tags
+  }
+}
