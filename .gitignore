@@ -52,3 +52,4 @@ backend.hcl
 node_modules/
 presentation/*.pdf
 presentation/slide-*.jpg
+backend.local.hcl
