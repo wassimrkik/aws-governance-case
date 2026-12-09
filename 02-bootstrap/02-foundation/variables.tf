@@ -20,7 +20,7 @@ variable "deployment_account_id" {
 }
 
 variable "github_repository" {
-  description = "owner/name of the repo running the pipeline"
+  description = "owner/name, or owner@id/name@id on repos with immutable OIDC subjects"
   type        = string
 }
 
