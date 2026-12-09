@@ -19,12 +19,18 @@ so these two steps run once, by an administrator, from a laptop.
    ```
    Note the `deployment_account_id` output. New accounts can take a few
    minutes before their `OrganizationAccountAccessRole` can be assumed.
-3. `02-foundation`: put the account ID in its tfvars, then plan and apply the
+3. Let StackSets deploy across the organization, from the management account.
+   `02-foundation` makes the deployment account its delegated administrator
+   and fails without this:
+   ```
+   aws cloudformation activate-organizations-access
+   ```
+4. `02-foundation`: put the account ID in its tfvars, then plan and apply the
    same way.
-4. In GitHub, create the environment named by `github_apply_environment` and
-   add required reviewers. Only jobs in that environment can assume the apply
-   role.
-5. Move the state to the bucket: copy `backend.example.hcl` to
+5. In GitHub, create the environment named by `github_apply_environment`, with
+   required reviewers if the plan allows it. Only jobs in that environment can
+   assume the apply role.
+6. Move the state to the bucket: copy `backend.example.hcl` to
    `backend.local.hcl` in each layer, then
    `terraform init -migrate-state -backend-config=backend.local.hcl`.
 
