@@ -10,4 +10,4 @@ crash.log
 !*.example.tfvars
 
 # real backend settings, commit only backend.example.hcl
-backend.hcl
+backend.local.hcl
