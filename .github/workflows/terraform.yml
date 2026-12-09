@@ -27,6 +27,7 @@ jobs:
           - 02-bootstrap/01-account
           - 02-bootstrap/02-foundation
           - 03-accounts
+          - 04-identity
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [account-vending]
+        module: [account-vending, identity-access]
     defaults:
       run:
         working-directory: modules/${{ matrix.module }}
