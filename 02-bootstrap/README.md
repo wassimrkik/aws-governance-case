@@ -38,6 +38,15 @@ security accounts are created here too, because the baseline needs
    `backend.local.hcl` in each layer, then
    `terraform init -migrate-state -backend-config=backend.local.hcl`.
 
+7. Optional, for one view of the AWS Config results across accounts: delegate
+   Config to the log archive account, then set `config_aggregator = true` in
+   `03-baseline`.
+   ```
+   aws organizations enable-aws-service-access --service-principal config.amazonaws.com
+   aws organizations register-delegated-administrator \
+     --account-id <log-archive id> --service-principal config.amazonaws.com
+   ```
+
 From then on every change goes through pull requests.
 
 ## What the pipeline can and cannot do

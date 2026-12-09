@@ -8,6 +8,8 @@ Parameters:
     Type: String
   ConfigBucketName:
     Type: String
+  LogArchiveAccountId:
+    Type: String
 
 Resources:
   SnapshotPublicAccessBlock:
@@ -116,24 +118,19 @@ Resources:
       Name: default
       S3BucketName: !Ref ConfigBucketName
 
-  # detect what the SCPs do not prevent, results show in AWS Config of the account
-  OwnerTagRule:
+  # detect what the SCPs do not prevent, however the resource was created
+  RequiredTagsRule:
     Type: AWS::Config::ConfigRule
     DependsOn: ConfigRecorder
     Properties:
-      ConfigRuleName: !Sub ${OrganizationName}-owner-tag
-      Description: Instances, volumes and databases carry an Owner tag
+      ConfigRuleName: !Sub ${OrganizationName}-required-tags
+      Description: Every resource type the rule supports carries the required tags
       Source:
         Owner: AWS
         SourceIdentifier: REQUIRED_TAGS
       InputParameters:
         tag1Key: Owner
-      Scope:
-        ComplianceResourceTypes:
-          - AWS::EC2::Instance
-          - AWS::EC2::Volume
-          - AWS::RDS::DBInstance
-          - AWS::RDS::DBCluster
+        tag2Key: Environment
 
   BucketPublicAccessRule:
     Type: AWS::Config::ConfigRule
@@ -160,3 +157,50 @@ Resources:
       Scope:
         ComplianceResourceTypes:
           - AWS::EC2::SecurityGroup
+
+  # a resource that breaks a rule is reported to the log archive account
+  ComplianceEventsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${OrganizationName}-compliance-events
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: put-events
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: events:PutEvents
+                Resource: !Sub arn:aws:events:${AWS::Region}:${LogArchiveAccountId}:event-bus/${OrganizationName}-compliance
+
+  ComplianceEventsRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub ${OrganizationName}-compliance
+      Description: Forwards non-compliant AWS Config results
+      EventPattern:
+        source:
+          - aws.config
+        detail-type:
+          - Config Rules Compliance Change
+        detail:
+          newEvaluationResult:
+            complianceType:
+              - NON_COMPLIANT
+      Targets:
+        - Id: log-archive
+          Arn: !Sub arn:aws:events:${AWS::Region}:${LogArchiveAccountId}:event-bus/${OrganizationName}-compliance
+          RoleArn: !GetAtt ComplianceEventsRole.Arn
+
+  # lets the log archive account read the Config results of this one
+  AggregationAuthorization:
+    Type: AWS::Config::AggregationAuthorization
+    Properties:
+      AuthorizedAccountId: !Ref LogArchiveAccountId
+      AuthorizedAwsRegion: !Ref AWS::Region

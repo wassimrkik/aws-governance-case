@@ -1,11 +1,24 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: Bucket that receives the AWS Config recordings of every account
+Description: Bucket, alerts and one view for the AWS Config results of every account
 
 Parameters:
   BucketName:
     Type: String
   OrganizationId:
     Type: String
+  OrganizationName:
+    Type: String
+  AlertEmail:
+    Type: String
+    Default: ""
+  OrganizationAggregator:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  HasAggregator: !Equals [!Ref OrganizationAggregator, "true"]
 
 Resources:
   ConfigBucket:
@@ -55,3 +68,88 @@ Resources:
               StringEquals:
                 aws:SourceOrgID: !Ref OrganizationId
                 s3:x-amz-acl: bucket-owner-full-control
+
+  # every account forwards its non-compliant Config results here
+  ComplianceBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: !Sub ${OrganizationName}-compliance
+
+  ComplianceBusPolicy:
+    Type: AWS::Events::EventBusPolicy
+    Properties:
+      EventBusName: !Ref ComplianceBus
+      StatementId: organization-accounts
+      Statement:
+        Effect: Allow
+        Principal: "*"
+        Action: events:PutEvents
+        Resource: !GetAtt ComplianceBus.Arn
+        Condition:
+          StringEquals:
+            aws:PrincipalOrgID: !Ref OrganizationId
+
+  ComplianceTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ${OrganizationName}-compliance
+
+  ComplianceTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref ComplianceTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref ComplianceTopic
+
+  ComplianceAlertRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub ${OrganizationName}-compliance-alert
+      EventBusName: !Ref ComplianceBus
+      EventPattern:
+        source:
+          - aws.config
+      Targets:
+        - Id: topic
+          Arn: !Ref ComplianceTopic
+
+  ComplianceAlertEmail:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref ComplianceTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # one view of the Config results of every account, needs Config delegated to this account
+  AggregatorRole:
+    Type: AWS::IAM::Role
+    Condition: HasAggregator
+    Properties:
+      RoleName: !Sub ${OrganizationName}-config-aggregator
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: config.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSConfigRoleForOrganizations
+
+  Aggregator:
+    Type: AWS::Config::ConfigurationAggregator
+    Condition: HasAggregator
+    Properties:
+      ConfigurationAggregatorName: !Sub ${OrganizationName}-organization
+      OrganizationAggregationSource:
+        RoleArn: !GetAtt AggregatorRole.Arn
+        AwsRegions:
+          - !Ref AWS::Region

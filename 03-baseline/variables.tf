@@ -30,6 +30,18 @@ variable "log_archive" {
   default     = { account = "log-archive", ou = "Security" }
 }
 
+variable "alert_email" {
+  description = "Receives the non-compliant AWS Config results, empty for none"
+  type        = string
+  default     = ""
+}
+
+variable "config_aggregator" {
+  description = "One view of the Config results, after Config is delegated to the log archive account"
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

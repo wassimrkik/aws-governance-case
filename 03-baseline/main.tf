@@ -26,6 +26,7 @@ resource "aws_cloudformation_stack_set" "baseline" {
     OrganizationName    = var.organization_name
     DeploymentAccountId = data.aws_caller_identity.current.account_id
     ConfigBucketName    = local.config_bucket_name
+    LogArchiveAccountId = local.log_archive_account_id
   }
 
   # an account gets the stack when it joins an OU, and keeps it when it moves to Suspended
@@ -45,17 +46,21 @@ resource "aws_cloudformation_stack_set" "baseline" {
   }
 }
 
-# the Config bucket, in the log archive account only
+# the Config bucket, the alerts and the aggregator, in the log archive account only
 resource "aws_cloudformation_stack_set" "log_archive" {
   name             = "${var.organization_name}-log-archive"
-  description      = "Bucket for the AWS Config recordings"
+  description      = "Bucket, alerts and one view for the AWS Config results"
   permission_model = "SERVICE_MANAGED"
   call_as          = "DELEGATED_ADMIN"
+  capabilities     = ["CAPABILITY_NAMED_IAM"]
   template_body    = file("${path.module}/log-archive.yaml")
 
   parameters = {
-    BucketName     = local.config_bucket_name
-    OrganizationId = data.aws_organizations_organization.this.id
+    BucketName             = local.config_bucket_name
+    OrganizationId         = data.aws_organizations_organization.this.id
+    OrganizationName       = var.organization_name
+    AlertEmail             = var.alert_email
+    OrganizationAggregator = tostring(var.config_aggregator)
   }
 
   auto_deployment {
