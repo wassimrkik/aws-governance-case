@@ -2,10 +2,10 @@ name: deploy
 
 on:
   pull_request:
-    paths: ["0[1345]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+    paths: ["0[13456]-*/**", "modules/**", ".github/workflows/deploy.yml"]
   push:
     branches: [main]
-    paths: ["0[1345]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+    paths: ["0[13456]-*/**", "modules/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+        layer: [01-organization, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
     defaults:
       run:
         working-directory: ${{ matrix.layer }}
@@ -62,7 +62,7 @@ jobs:
       # layers depend on each other, top to bottom
       max-parallel: 1
       matrix:
-        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+        layer: [01-organization, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
     defaults:
       run:
         working-directory: ${{ matrix.layer }}

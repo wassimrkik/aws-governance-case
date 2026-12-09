@@ -11,6 +11,7 @@ per account.
 + **Account vending**: A new account is one line with its name, OU and owner.
 + **Access by group and OU**: IAM Identity Center permission sets are assigned to groups synced from Entra ID with SCIM.
 + **Guardrails as files**: One service control policy (SCP) per JSON file, attached to OUs and tried on a staging OU first.
++ **Account baseline**: Every account gets the same starting settings from a CloudFormation StackSet, as soon as it joins an OU.
 + **Drift detection**: A daily plan of every layer opens an issue when AWS no longer matches `main`.
 + **Keyless pipeline**: GitHub Actions plans on pull requests and applies on merge, using OIDC and no stored keys.
 
@@ -22,9 +23,10 @@ Layers are applied in this order, each with its own state.
 | --- | --- |
 | `01-organization` | OU tree |
 | `02-bootstrap` | Deployment account, state bucket, GitHub OIDC and pipeline roles. Run once by hand |
-| `03-accounts` | Accounts |
-| `04-identity` | Permission sets and group assignments per OU |
-| `05-guardrails` | SCPs in `scps/` and their attachments |
+| `03-baseline` | StackSets with the settings every account starts with, in `baseline.yaml`, and the AWS Config bucket. Run from the deployment account |
+| `04-accounts` | Accounts |
+| `05-identity` | Permission sets and group assignments per OU |
+| `06-guardrails` | SCPs in `scps/` and their attachments |
 | `modules` | `ou-tree`, `account-vending`, `identity-access` |
 
 Layers find OUs by their `OUPath` tag, so no remote state is shared between
@@ -39,7 +41,8 @@ them.
 | SCPs | Applied |
 | Checks, plan on pull request, apply on merge | Running |
 | Daily drift detection | Running |
-| Baseline inside every account, shared services | Designed, not built |
+| Account baseline | Built, not applied yet |
+| Shared services | Designed, not built |
 | Exceptions with an expiry date | Designed, not built |
 
 The test organization has a low account quota, so only part of the account
@@ -52,10 +55,12 @@ You need Terraform 1.10 or later and credentials for the management account.
 On a new organization, follow [02-bootstrap/README.md](02-bootstrap/README.md)
 first.
 
-First, enable SCPs on the organization root. This is done once:
+First, enable SCPs on the organization root and let StackSets deploy across
+the organization. This is done once, in the management account:
 
 ```bash
 aws organizations enable-policy-type --root-id <r-xxxx> --policy-type SERVICE_CONTROL_POLICY
+aws cloudformation activate-organizations-access
 ```
 
 Then, copy the backend settings into the layer and set the state bucket:
@@ -78,16 +83,24 @@ The other layers work the same way, in the order of their numbers.
 
 Every change is a pull request against the `northstar.tfvars` of a layer.
 
-To add an account, add one line to `03-accounts/northstar.tfvars`:
+To add an account, add one line to `04-accounts/northstar.tfvars`:
 
 ```hcl
 checkin-dev = { ou = "Workloads/Dev", owner = "checkin" }
 ```
 
-The account is created in the OU, inherits the SCPs above it, and gets the
-group assignments of that OU on the next identity apply.
+The account is created in the OU, inherits the SCPs above it, receives the
+baseline stack, and gets the group assignments of that OU on the next identity
+apply.
 
-To add or change a guardrail, put the JSON file in `05-guardrails/scps/`,
+To change what every account starts with, edit `03-baseline/baseline.yaml`.
+The StackSet rolls the change out to all accounts, a quarter at a time, and
+stops if more than 5% fail. Today the baseline blocks public sharing of EBS
+snapshots, turns on IAM Access Analyzer, records every resource with AWS
+Config into a bucket in the `log-archive` account, and adds a read-only role
+for the pipeline.
+
+To add or change a guardrail, put the JSON file in `06-guardrails/scps/`,
 attach it to `PolicyStaging` first, then promote it OU by OU.
 
 To retire an account, move it to `Suspended`, which denies everything.
@@ -112,7 +125,7 @@ variables, `DEPLOYMENT_ACCOUNT_ID` and `MANAGEMENT_ACCOUNT_ID`.
 A change made by hand in AWS, such as an SCP detached in the console, is not
 in git and no pull request shows it. The `drift` workflow plans every layer
 each morning with the read-only role. If a plan is not empty, the job fails
-and opens an issue named after the layer, for example `Drift in 05-guardrails`,
+and opens an issue named after the layer, for example `Drift in 06-guardrails`,
 labelled `infra` and `drift`, with the plan in it.
 
 There are two ways to close the issue:

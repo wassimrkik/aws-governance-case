@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+        layer: [01-organization, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
     defaults:
       run:
         working-directory: ${{ matrix.layer }}

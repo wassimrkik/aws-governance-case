@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Settings every account starts with
+
+Parameters:
+  OrganizationName:
+    Type: String
+  DeploymentAccountId:
+    Type: String
+  ConfigBucketName:
+    Type: String
+
+Resources:
+  SnapshotPublicAccessBlock:
+    Type: AWS::EC2::SnapshotBlockPublicAccess
+    Properties:
+      State: block-all-sharing
+
+  AccessAnalyzer:
+    Type: AWS::AccessAnalyzer::Analyzer
+    Properties:
+      AnalyzerName: !Sub ${OrganizationName}-account
+      Type: ACCOUNT
+
+  # read only, lets the pipeline plan inside the account
+  GovernancePlanRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${OrganizationName}-governance-plan
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/ReadOnlyAccess
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Principal:
+              AWS: !Sub arn:aws:iam::${DeploymentAccountId}:root
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Sub arn:aws:iam::${DeploymentAccountId}:role/${OrganizationName}-pipeline-plan
+
+  ConfigRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${OrganizationName}-config-recorder
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWS_ConfigRole
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Principal:
+              Service: config.amazonaws.com
+
+  ConfigRecorder:
+    Type: AWS::Config::ConfigurationRecorder
+    Properties:
+      Name: default
+      RoleARN: !GetAtt ConfigRole.Arn
+      RecordingGroup:
+        AllSupported: true
+        IncludeGlobalResourceTypes: true
+
+  # recordings go to the bucket in the log archive account
+  ConfigDeliveryChannel:
+    Type: AWS::Config::DeliveryChannel
+    Properties:
+      Name: default
+      S3BucketName: !Ref ConfigBucketName
