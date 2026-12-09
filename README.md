@@ -24,12 +24,11 @@ Layers are applied in this order, each with its own state.
 | Folder | What it manages |
 | --- | --- |
 | `01-organization` | OU tree |
-| `02-bootstrap` | Deployment and security accounts, state bucket, GitHub OIDC and pipeline roles. Run once by hand |
-| `03-baseline` | StackSets with the settings every account starts with, in `baseline.yaml`, and the log buckets. Run from the deployment account |
+| `02-bootstrap` | Deployment and security accounts, state bucket, organization trail, GitHub OIDC and pipeline roles. Run once by hand |
+| `03-baseline` | StackSets with the settings every account starts with, in `baseline.yaml`, and the AWS Config bucket. Run from the deployment account |
 | `04-accounts` | All other accounts |
 | `05-identity` | Permission sets and group assignments per OU |
 | `06-guardrails` | SCPs in `scps/` and their attachments |
-| `07-audit` | Organization CloudTrail trail |
 | `modules` | `ou-tree`, `account-vending`, `identity-access` |
 
 Layers find OUs by their `OUPath` tag, so no remote state is shared between
