@@ -115,3 +115,48 @@ Resources:
     Properties:
       Name: default
       S3BucketName: !Ref ConfigBucketName
+
+  # detect what the SCPs do not prevent, results show in AWS Config of the account
+  OwnerTagRule:
+    Type: AWS::Config::ConfigRule
+    DependsOn: ConfigRecorder
+    Properties:
+      ConfigRuleName: !Sub ${OrganizationName}-owner-tag
+      Description: Instances, volumes and databases carry an Owner tag
+      Source:
+        Owner: AWS
+        SourceIdentifier: REQUIRED_TAGS
+      InputParameters:
+        tag1Key: Owner
+      Scope:
+        ComplianceResourceTypes:
+          - AWS::EC2::Instance
+          - AWS::EC2::Volume
+          - AWS::RDS::DBInstance
+          - AWS::RDS::DBCluster
+
+  BucketPublicAccessRule:
+    Type: AWS::Config::ConfigRule
+    DependsOn: ConfigRecorder
+    Properties:
+      ConfigRuleName: !Sub ${OrganizationName}-s3-no-public-access
+      Description: Buckets block public access
+      Source:
+        Owner: AWS
+        SourceIdentifier: S3_BUCKET_LEVEL_PUBLIC_ACCESS_PROHIBITED
+      Scope:
+        ComplianceResourceTypes:
+          - AWS::S3::Bucket
+
+  OpenSshRule:
+    Type: AWS::Config::ConfigRule
+    DependsOn: ConfigRecorder
+    Properties:
+      ConfigRuleName: !Sub ${OrganizationName}-no-open-ssh
+      Description: Security groups do not open SSH to the internet
+      Source:
+        Owner: AWS
+        SourceIdentifier: INCOMING_SSH_DISABLED
+      Scope:
+        ComplianceResourceTypes:
+          - AWS::EC2::SecurityGroup

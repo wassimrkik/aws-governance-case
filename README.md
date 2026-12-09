@@ -13,6 +13,7 @@ per account.
 + **Guardrails as files**: One service control policy (SCP) per JSON file, attached to OUs and tried on a staging OU first.
 + **Account baseline**: Every account gets the same starting settings from a CloudFormation StackSet, as soon as it joins an OU.
 + **Organization trail**: One CloudTrail trail records every account and region into the `log-archive` account.
++ **Violations detected**: AWS Config rules in every account flag what the SCPs do not prevent, such as SSH open to the internet.
 + **Permissions boundary**: Teams can administer their accounts, and an SCP refuses any role created without the boundary the baseline provides.
 + **Exceptions that expire**: An account can be exempt from one SCP until a date, with the reason kept in git.
 + **Drift detection**: A daily plan of every layer, and of the bootstrap, opens an issue when AWS no longer matches `main`.
@@ -44,7 +45,7 @@ them.
 | SCPs | Applied |
 | Checks, plan on pull request, apply on merge | Running |
 | Daily drift detection | Running |
-| Account baseline with AWS Config | Applied |
+| Account baseline with AWS Config and its rules | Applied |
 | Organization trail | Applied |
 | Shared network and security tooling accounts | Designed, not built |
 | Exceptions with an expiry date | Running |
@@ -106,6 +107,18 @@ stops if more than 5% fail. Today the baseline blocks public sharing of EBS
 snapshots, turns on IAM Access Analyzer, records every resource with AWS
 Config into a bucket in the `log-archive` account, adds a read-only role for
 the pipeline, and adds the `northstar-team-boundary` policy.
+
+It also adds three AWS Config rules. SCPs prevent, these detect: a missing
+`Owner` tag on instances, volumes and databases, a bucket that does not block
+public access, and a security group with SSH open to the internet. The result
+is in AWS Config of each account:
+
+```bash
+aws configservice describe-compliance-by-config-rule --config-rule-names northstar-no-open-ssh
+```
+
+A view across all accounts needs an aggregator in the `security-tooling`
+account, which is not built.
 
 Teams can be administrators of their own accounts. The boundary is the ceiling
 for the roles they create: a role with it cannot change the platform's roles or
