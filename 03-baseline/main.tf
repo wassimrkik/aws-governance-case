@@ -28,10 +28,10 @@ resource "aws_cloudformation_stack_set" "baseline" {
     ConfigBucketName    = local.config_bucket_name
   }
 
-  # an account gets the stack when it joins an OU
+  # an account gets the stack when it joins an OU, and keeps it when it moves to Suspended
   auto_deployment {
     enabled                          = true
-    retain_stacks_on_account_removal = false
+    retain_stacks_on_account_removal = true
   }
 
   # a bad template stops after a few accounts

@@ -11,5 +11,5 @@ attachments = {
   Suspended = ["deny-all"]
 
   # new or changed SCPs go here first, then get promoted
-  PolicyStaging = ["require-permissions-boundary"]
+  PolicyStaging = ["require-permissions-boundary", "protect-platform-roles"]
 }
