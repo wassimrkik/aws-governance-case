@@ -24,7 +24,7 @@ Layers are applied in this order, each with its own state.
 + **Controls on OUs, accounts as data.** A new account is one line. It inherits SCPs, gets the baseline when it joins the OU, and gets the group access of that OU.
 + **Plain Terraform, not Control Tower.** One repository and one pipeline. The baseline is the exception: a StackSet reaches a new account with no pipeline run and no admin role in it.
 + **Keyless pipeline with two roles.** GitHub signs in with OIDC. Pull requests plan with a read-only role, merges apply from one environment.
-+ **Prevent, then detect.** SCPs block. AWS Config rules flag what cannot be blocked, such as a resource without its `Owner` and `Environment` tags, and every non-compliant result is sent to one topic in the log archive account.
++ **Prevent, then detect.** SCPs block. AWS Config rules flag what cannot be blocked, such as a resource without its `Owner` and `Environment` tags, and every non-compliant result is sent to one topic in the log archive account, which also holds one view of the results across accounts.
 + **Drift includes what was created by hand.** A daily plan of every layer opens an issue when AWS drifts from `main`, and also when an SCP, an OU or an account exists that is not in this repository.
 + **New guardrails start on a canary.** They are attached to `PolicyStaging` first, then promoted OU by OU.
 + **Exceptions expire.** An account can be exempt from one SCP for at most 90 days, in `06-guardrails/exceptions.tf`.
