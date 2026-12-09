@@ -30,7 +30,7 @@ override.tf.json
 # !example_override.tf
 
 # Include tfplan files to ignore the plan output of command: terraform plan -out=tfplan
-# example: *tfplan*
+*tfplan*
 
 # Ignore CLI configuration files
 .terraformrc
@@ -42,3 +42,13 @@ terraform.rc
 # Optional: ignore plan files saved before destroying Terraform configuration
 # Uncomment the line below if you want to ignore planout files.
 # planout
+# Example values are safe to commit; real tfvars stay ignored above.
+!*.example.tfvars
+
+# Real backend settings (bucket, account). Commit only backend.example.hcl.
+backend.hcl
+
+# Deck build dependencies and renders
+node_modules/
+presentation/*.pdf
+presentation/slide-*.jpg
