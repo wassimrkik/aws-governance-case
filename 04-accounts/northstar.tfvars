@@ -1,5 +1,5 @@
 organization_name = "northstar"
-email_template    = "aws+%s@northstar.example"
+email_template    = "rmwassim+aws%s@gmail.com"
 
 accounts = {
   network = { ou = "Infrastructure", owner = "platform" }
