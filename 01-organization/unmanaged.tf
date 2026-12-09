@@ -17,8 +17,9 @@ locals {
   )
 }
 
-output "unmanaged_ous" {
-  value = local.unmanaged_ous
+# the value is fixed, a list kept in the state would show as drift a second time
+output "unmanaged_ous_checked" {
+  value = true
 
   precondition {
     condition     = !var.report_unmanaged || length(local.unmanaged_ous) == 0

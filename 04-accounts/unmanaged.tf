@@ -19,8 +19,9 @@ locals {
   )
 }
 
-output "unmanaged_accounts" {
-  value = local.unmanaged_accounts
+# the value is fixed, a list kept in the state would show as drift a second time
+output "unmanaged_accounts_checked" {
+  value = true
 
   precondition {
     condition     = !var.report_unmanaged || length(local.unmanaged_accounts) == 0

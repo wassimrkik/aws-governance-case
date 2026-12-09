@@ -100,5 +100,5 @@ run "scp_created_by_hand_is_reported" {
     values = { ids = ["p-FullAWSAccess", "p-byhand01"] }
   }
 
-  expect_failures = [output.unmanaged_scps]
+  expect_failures = [output.unmanaged_scps_checked]
 }
