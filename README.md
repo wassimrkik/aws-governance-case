@@ -1,4 +1,4 @@
-## NorthStar Airlines landing zone governance
+# NorthStar Airlines landing zone governance
 
 Terraform and GitHub Actions to govern an AWS organization with hundreds of
 accounts. Controls are attached to organizational units (OUs), so an account
@@ -12,6 +12,7 @@ per account.
 + **Access by group and OU**: IAM Identity Center permission sets are assigned to groups synced from Entra ID with SCIM.
 + **Guardrails as files**: One service control policy (SCP) per JSON file, attached to OUs and tried on a staging OU first.
 + **Account baseline**: Every account gets the same starting settings from a CloudFormation StackSet, as soon as it joins an OU.
++ **Exceptions that expire**: An account can be exempt from one SCP until a date, with the reason kept in git.
 + **Drift detection**: A daily plan of every layer opens an issue when AWS no longer matches `main`.
 + **Keyless pipeline**: GitHub Actions plans on pull requests and applies on merge, using OIDC and no stored keys.
 
@@ -41,9 +42,9 @@ them.
 | SCPs | Applied |
 | Checks, plan on pull request, apply on merge | Running |
 | Daily drift detection | Running |
-| Account baseline | Built, not applied yet |
+| Account baseline with AWS Config | Applied |
 | Shared services | Designed, not built |
-| Exceptions with an expiry date | Designed, not built |
+| Exceptions with an expiry date | Running |
 
 The test organization has a low account quota, so only part of the account
 list exists there. Its GitHub plan has no required reviewers on environments,
@@ -103,6 +104,23 @@ for the pipeline.
 To add or change a guardrail, put the JSON file in `06-guardrails/scps/`,
 attach it to `PolicyStaging` first, then promote it OU by OU.
 
+To exempt an account from a guardrail for a while, add an entry to
+`06-guardrails/exceptions.tf`:
+
+```hcl
+{
+  account = "booking-dev"
+  scp     = "restrict-regions"
+  reason  = "Failover test of the booking API in us-east-1"
+  expires = "2027-01-15"
+}
+```
+
+The pull request review is the approval and git keeps the record. The date
+can be at most 90 days away. After it, the exemption drops out of the plan:
+the daily drift check opens an issue and the next apply removes it from the
+SCP. Nobody has to remember to clean up.
+
 To retire an account, move it to `Suspended`, which denies everything.
 Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 
@@ -138,7 +156,8 @@ different from `main` until it is fixed.
 
 ## Testing
 
-Module tests use a mocked provider and need no credentials:
+The `account-vending` and `identity-access` modules have tests. They use a
+mocked provider and need no credentials:
 
 ```bash
 cd modules/account-vending
