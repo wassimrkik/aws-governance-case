@@ -24,9 +24,9 @@ so these two steps run once, by an administrator, from a laptop.
 4. In GitHub, create the environment named by `github_apply_environment` and
    add required reviewers. Only jobs in that environment can assume the apply
    role.
-5. Move the state to the bucket: uncomment the `backend "s3"` block in
-   `01-organization/`, `01-account` and `02-foundation`, then
-   `terraform init -migrate-state`.
+5. Move the state to the bucket: copy `backend.example.hcl` to
+   `backend.local.hcl` in each layer, then
+   `terraform init -migrate-state -backend-config=backend.local.hcl`.
 
 From then on every change goes through pull requests.
 
