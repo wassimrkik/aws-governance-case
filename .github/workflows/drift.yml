@@ -26,9 +26,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layer: [01-organization, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
-        var_file: [-var-file=northstar.tfvars]
+        layer: [01-organization, 02-bootstrap/02-foundation, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
         include:
+          - var_file: -var-file=northstar.tfvars
           - layer: 02-bootstrap/02-foundation
             var_file: ""
     defaults:
@@ -41,12 +41,12 @@ jobs:
       TF_VAR_deployment_account_id: ${{ vars.DEPLOYMENT_ACCOUNT_ID }}
       TF_VAR_github_repository: ${{ vars.OIDC_REPOSITORY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::${{ vars.DEPLOYMENT_ACCOUNT_ID }}:role/northstar-pipeline-plan
           aws-region: ${{ env.AWS_REGION }}
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
       - run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
