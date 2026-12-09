@@ -48,5 +48,13 @@ From then on every change goes through pull requests.
   assume governance roles.
 - Neither can close accounts, remove them from the organization, or turn off
   trusted access. Those are explicit human steps.
-- Neither has any CloudTrail permission. The trail that records what the
-  pipeline does is created here, by an administrator.
+- Neither can change CloudTrail. The trail that records what the pipeline
+  does is created here, by an administrator.
+
+## Drift
+
+`02-foundation` is not applied by the pipeline, but the daily drift check plans
+it with read-only roles: the governance role in the management account and the
+role the baseline places in the deployment and `log-archive` accounts. Its
+values come from repository variables. A drift issue on it is fixed by applying
+this step again by hand. `01-account` is not checked.
