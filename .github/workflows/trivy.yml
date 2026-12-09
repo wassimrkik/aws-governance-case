@@ -1,0 +1,23 @@
+name: trivy
+
+on:
+  pull_request:
+    paths: ["**.tf", "**.tfvars", ".github/workflows/trivy.yml"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH,MEDIUM
+          # report only, checkov is the gate
+          exit-code: "0"

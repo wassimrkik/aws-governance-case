@@ -1,0 +1,12 @@
+# brew install lefthook gitleaks tflint && lefthook install
+pre-commit:
+  parallel: true
+  commands:
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --redact
+    fmt:
+      glob: "*.{tf,tfvars}"
+      run: terraform fmt -check {staged_files}
+    tflint:
+      glob: "*.tf"
+      run: tflint --recursive --config "$PWD/.tflint.hcl"
