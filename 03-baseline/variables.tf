@@ -25,7 +25,7 @@ variable "target_ous" {
 }
 
 variable "log_archive" {
-  description = "Account that keeps the AWS Config recordings, and its OU path"
+  description = "Account that keeps the AWS Config recordings, created in the bootstrap, and its OU path"
   type        = object({ account = string, ou = string })
   default     = { account = "log-archive", ou = "Security" }
 }
