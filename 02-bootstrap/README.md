@@ -1,11 +1,13 @@
 # Bootstrap
 
 The pipeline cannot create the account that holds its own identity and state,
-so these two steps run once, by an administrator, from a laptop.
+so these two steps run once, by an administrator, from a laptop. The
+security accounts are created here too, because the baseline needs
+`log-archive` before any other account is vended.
 
 | Step | Creates | Runs against |
 | --- | --- | --- |
-| `01-account` | The deployment account, inside the `Infrastructure` OU | Management account |
+| `01-account` | The deployment account in the `Infrastructure` OU, and `log-archive` and `security-tooling` in the `Security` OU | Management account |
 | `02-foundation` | State bucket and KMS key, GitHub OIDC provider, pipeline roles (deployment account); governance roles (management account) | Both |
 
 ## Order
