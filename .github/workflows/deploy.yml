@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
     paths: ["0[1345]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
 
 permissions:
   id-token: write
@@ -13,7 +14,7 @@ permissions:
 
 # applies queue on main, a new push to a PR replaces its running plan
 concurrency:
-  group: deploy-${{ github.event_name == 'push' && 'main' || github.ref }}
+  group: deploy-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -42,7 +43,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - uses: hashicorp/setup-terraform@v3
       - run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
-      - run: terraform plan -input=false -lock-timeout=5m -var-file=northstar.tfvars -out=tfplan
+      - run: terraform plan -input=false -lock=false -var-file=northstar.tfvars -out=tfplan
       - name: plan summary
         run: |
           {
@@ -53,7 +54,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   apply:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # only jobs in this environment can assume the apply role
     environment: production
