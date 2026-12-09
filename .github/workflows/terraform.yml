@@ -2,7 +2,7 @@ name: terraform
 
 on:
   pull_request:
-    paths: ["**.tf", "**.tfvars", "**.hcl", ".github/workflows/terraform.yml"]
+    paths: ["**.tf", "**.tfvars", "**.hcl", "03-baseline/*.yaml", ".github/workflows/terraform.yml"]
   push:
     branches: [main]
 
@@ -50,15 +50,21 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl"
 
+  cfn-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run cfn-lint --regions eu-west-1 --template 03-baseline/*.yaml
+
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        module: [account-vending, identity-access]
+        dir: [modules/account-vending, modules/identity-access, 06-guardrails]
     defaults:
       run:
-        working-directory: modules/${{ matrix.module }}
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v4

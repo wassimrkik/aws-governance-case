@@ -1,7 +1,14 @@
 # accounts exempt from one SCP until a date, the pull request is the approval
 
-locals {
-  exceptions = [
+variable "exceptions" {
+  description = "Add an entry here, in the default"
+  type = list(object({
+    account = string
+    scp     = string
+    reason  = string
+    expires = string
+  }))
+  default = [
     {
       account = "booking-dev"
       scp     = "restrict-regions"
@@ -9,10 +16,12 @@ locals {
       expires = "2027-01-15"
     },
   ]
+}
 
+locals {
   # an exception past its date drops out on the next plan
   active_exceptions = [
-    for e in local.exceptions : e
+    for e in var.exceptions : e
     if timecmp("${e.expires}T23:59:59Z", plantimestamp()) > 0
   ]
 

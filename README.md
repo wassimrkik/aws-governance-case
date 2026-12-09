@@ -124,7 +124,9 @@ Teams can be administrators of their own accounts. The boundary is the ceiling
 for the roles they create: a role with it cannot change the platform's roles or
 the boundary, and cannot create a role without it. The
 `require-permissions-boundary` SCP refuses any new role that does not carry
-it. It is attached to `PolicyStaging` only, until it is promoted.
+it, and `protect-platform-roles` stops anyone in the account, administrators
+included, from changing the `northstar-*` roles the platform placed there.
+Both are attached to `PolicyStaging` only, until they are promoted.
 
 To add or change a guardrail, put the JSON file in `06-guardrails/scps/`,
 attach it to `PolicyStaging` first, then promote it OU by OU.
@@ -146,14 +148,15 @@ can be at most 90 days away. After it, the exemption drops out of the plan:
 the daily drift check opens an issue and the next apply removes it from the
 SCP. Nobody has to remember to clean up.
 
-To retire an account, move it to `Suspended`, which denies everything.
+To retire an account, move it to `Suspended`, which denies everything. It
+keeps its baseline stack, so it is still recorded.
 Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 
 ## Pipeline
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `terraform` | Pull request | fmt, validate, tflint, module tests |
+| `terraform` | Pull request | fmt, validate, tflint, cfn-lint on the baseline templates, tests |
 | `trivy`, `checkov` | Pull request | Security scans |
 | `deploy` | Pull request | Plan of the layers the change touches and the ones that depend on them, with a read-only role, shown in the job summary |
 | `deploy` | Merge to main | Apply of those layers in order, from the `production` environment. A manual run applies all of them |
@@ -161,8 +164,11 @@ Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 
 GitHub authenticates with OIDC to the deployment account, and from there
 assumes a governance role in the management account. The repository needs
-three variables: `DEPLOYMENT_ACCOUNT_ID`, `MANAGEMENT_ACCOUNT_ID`, and
-`OIDC_REPOSITORY` with the `github_repository` value given to the bootstrap.
+four variables: `DEPLOYMENT_ACCOUNT_ID`, `MANAGEMENT_ACCOUNT_ID`,
+`OIDC_REPOSITORY` with the `github_repository` value given to the bootstrap,
+and `ROOT_EMAIL_TEMPLATE` with the root email of new accounts, such as
+`aws+%s@example.com`. For a local run of `04-accounts`, put `email_template`
+in a `local.auto.tfvars` file, which git ignores.
 
 ## Drift
 
@@ -187,8 +193,10 @@ by applying the bootstrap again by hand.
 
 ## Testing
 
-The `account-vending` and `identity-access` modules have tests. They use a
-mocked provider and need no credentials:
+The `account-vending` and `identity-access` modules have tests, and so does
+the exception logic in `06-guardrails`: an active exception exempts the
+account, an expired one is dropped, one longer than 90 days is refused. They
+use a mocked provider and need no credentials:
 
 ```bash
 cd modules/account-vending

@@ -25,7 +25,7 @@ resource "aws_organizations_policy" "scp" {
   lifecycle {
     precondition {
       condition = alltrue([
-        for e in local.exceptions :
+        for e in var.exceptions :
         can(regex("^\\d{4}-\\d{2}-\\d{2}$", e.expires)) &&
         timecmp("${e.expires}T00:00:00Z", timeadd(plantimestamp(), "2160h")) < 0
       ])
