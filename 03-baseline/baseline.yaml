@@ -39,6 +39,53 @@ Resources:
               ArnEquals:
                 aws:PrincipalArn: !Sub arn:aws:iam::${DeploymentAccountId}:role/${OrganizationName}-pipeline-plan
 
+  # ceiling for the roles a team creates, the require-permissions-boundary SCP makes it mandatory
+  TeamBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${OrganizationName}-team-boundary
+      Description: Permissions boundary for roles created by workload teams
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowWhatTheRoleGrants
+            Effect: Allow
+            Action: "*"
+            Resource: "*"
+          - Sid: PlatformRolesAreNotChanged
+            Effect: Deny
+            Action:
+              - iam:AttachRolePolicy
+              - iam:DeleteRole
+              - iam:DeleteRolePolicy
+              - iam:DetachRolePolicy
+              - iam:PassRole
+              - iam:PutRolePolicy
+              - iam:UpdateAssumeRolePolicy
+              - iam:UpdateRole
+            Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/${OrganizationName}-*
+          - Sid: BoundaryIsNotEdited
+            Effect: Deny
+            Action:
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicy
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+            Resource: !Sub arn:aws:iam::${AWS::AccountId}:policy/${OrganizationName}-team-boundary
+          - Sid: BoundaryStaysOn
+            Effect: Deny
+            Action: iam:DeleteRolePermissionsBoundary
+            Resource: "*"
+          - Sid: NewRolesCarryTheBoundary
+            Effect: Deny
+            Action:
+              - iam:CreateRole
+              - iam:PutRolePermissionsBoundary
+            Resource: "*"
+            Condition:
+              ArnNotLike:
+                iam:PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/${OrganizationName}-team-boundary
+
   ConfigRole:
     Type: AWS::IAM::Role
     Properties:

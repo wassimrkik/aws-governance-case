@@ -45,6 +45,7 @@ them.
 | Account baseline with AWS Config | Applied |
 | Shared services | Designed, not built |
 | Exceptions with an expiry date | Running |
+| Permissions boundary for team roles | Built, on `PolicyStaging` first |
 
 The test organization has a low account quota, so only part of the account
 list exists there. Its GitHub plan has no required reviewers on environments,
@@ -98,8 +99,14 @@ To change what every account starts with, edit `03-baseline/baseline.yaml`.
 The StackSet rolls the change out to all accounts, a quarter at a time, and
 stops if more than 5% fail. Today the baseline blocks public sharing of EBS
 snapshots, turns on IAM Access Analyzer, records every resource with AWS
-Config into a bucket in the `log-archive` account, and adds a read-only role
-for the pipeline.
+Config into a bucket in the `log-archive` account, adds a read-only role for
+the pipeline, and adds the `northstar-team-boundary` policy.
+
+Teams can be administrators of their own accounts. The boundary is the ceiling
+for the roles they create: a role with it cannot change the platform's roles or
+the boundary, and cannot create a role without it. The
+`require-permissions-boundary` SCP refuses any new role that does not carry
+it. It is attached to `PolicyStaging` only, until it is promoted.
 
 To add or change a guardrail, put the JSON file in `06-guardrails/scps/`,
 attach it to `PolicyStaging` first, then promote it OU by OU.
