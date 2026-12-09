@@ -112,8 +112,8 @@ Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 | --- | --- | --- |
 | `terraform` | Pull request | fmt, validate, tflint, module tests |
 | `trivy`, `checkov` | Pull request | Security scans |
-| `deploy` | Pull request | Plan of each layer with a read-only role, shown in the job summary |
-| `deploy` | Merge to main, or manual run | Apply of each layer in order, from the `production` environment |
+| `deploy` | Pull request | Plan of the layers the change touches and the ones that depend on them, with a read-only role, shown in the job summary |
+| `deploy` | Merge to main | Apply of those layers in order, from the `production` environment. A manual run applies all of them |
 | `drift` | Daily, or manual run | Plan of each layer, opens an issue if AWS differs from `main` |
 
 GitHub authenticates with OIDC to the deployment account, and from there

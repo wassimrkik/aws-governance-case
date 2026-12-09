@@ -11,6 +11,7 @@ on:
 permissions:
   id-token: write
   contents: read
+  pull-requests: read
 
 # applies queue on main, a new push to a PR replaces its running plan
 concurrency:
@@ -21,15 +22,52 @@ env:
   AWS_REGION: eu-west-1
   TF_IN_AUTOMATION: "true"
   STATE_BUCKET: northstar-tfstate-${{ vars.DEPLOYMENT_ACCOUNT_ID }}
+  ALL_LAYERS: '["01-organization","03-baseline","04-accounts","05-identity","06-guardrails"]'
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      layers: ${{ github.event_name == 'workflow_dispatch' && env.ALL_LAYERS || steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          filters: |
+            01-organization:
+              - 01-organization/**
+              - modules/ou-tree/**
+              - .github/workflows/deploy.yml
+            03-baseline:
+              - 03-baseline/**
+              - 01-organization/**
+              - .github/workflows/deploy.yml
+            04-accounts:
+              - 04-accounts/**
+              - 01-organization/**
+              - modules/account-vending/**
+              - .github/workflows/deploy.yml
+            05-identity:
+              - 05-identity/**
+              - 04-accounts/**
+              - 01-organization/**
+              - modules/identity-access/**
+              - .github/workflows/deploy.yml
+            06-guardrails:
+              - 06-guardrails/**
+              - 01-organization/**
+              - .github/workflows/deploy.yml
+
   plan:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.layers != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        layer: [01-organization, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
+        layer: ${{ fromJSON(needs.changes.outputs.layers) }}
     defaults:
       run:
         working-directory: ${{ matrix.layer }}
@@ -54,7 +92,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   apply:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: changes
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.changes.outputs.layers != '[]'
     runs-on: ubuntu-latest
     # only jobs in this environment can assume the apply role
     environment: production
@@ -62,7 +101,7 @@ jobs:
       # layers depend on each other, top to bottom
       max-parallel: 1
       matrix:
-        layer: [01-organization, 03-baseline, 04-accounts, 05-identity, 06-guardrails]
+        layer: ${{ fromJSON(needs.changes.outputs.layers) }}
     defaults:
       run:
         working-directory: ${{ matrix.layer }}
