@@ -1,0 +1,24 @@
+name: checkov
+
+on:
+  pull_request:
+    paths: ["**.tf", "**.tfvars", ".github/workflows/checkov.yml"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checkov:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          quiet: true
+          output_format: cli
+          # reported but not blocking, all on the state bucket
+          soft_fail_on: CKV_AWS_18,CKV_AWS_144,CKV2_AWS_62,CKV2_AWS_64
