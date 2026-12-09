@@ -1,0 +1,79 @@
+name: deploy
+
+on:
+  pull_request:
+    paths: ["0[1345]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+  push:
+    branches: [main]
+    paths: ["0[1345]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+
+permissions:
+  id-token: write
+  contents: read
+
+# applies queue on main, a new push to a PR replaces its running plan
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'main' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+  STATE_BUCKET: northstar-tfstate-${{ vars.DEPLOYMENT_ACCOUNT_ID }}
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+    defaults:
+      run:
+        working-directory: ${{ matrix.layer }}
+    env:
+      TF_VAR_assume_role_arn: arn:aws:iam::${{ vars.MANAGEMENT_ACCOUNT_ID }}:role/northstar-governance-plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEPLOYMENT_ACCOUNT_ID }}:role/northstar-pipeline-plan
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
+      - run: terraform plan -input=false -lock-timeout=5m -var-file=northstar.tfvars -out=tfplan
+      - name: plan summary
+        run: |
+          {
+            echo '### ${{ matrix.layer }}'
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # only jobs in this environment can assume the apply role
+    environment: production
+    strategy:
+      # layers depend on each other, top to bottom
+      max-parallel: 1
+      matrix:
+        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+    defaults:
+      run:
+        working-directory: ${{ matrix.layer }}
+    env:
+      TF_VAR_assume_role_arn: arn:aws:iam::${{ vars.MANAGEMENT_ACCOUNT_ID }}:role/northstar-governance-apply
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEPLOYMENT_ACCOUNT_ID }}:role/northstar-pipeline-apply
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
+      - run: terraform plan -input=false -var-file=northstar.tfvars -out=tfplan
+      - run: terraform apply -input=false tfplan

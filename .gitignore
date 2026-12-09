@@ -45,6 +45,9 @@ terraform.rc
 # Example values are safe to commit; real tfvars stay ignored above.
 !*.example.tfvars
 
+# layers applied by the pipeline keep their values in git
+!0[1345]-*/northstar.tfvars
+
 # Real backend settings (bucket, account). Commit only backend.example.hcl.
 backend.hcl
 

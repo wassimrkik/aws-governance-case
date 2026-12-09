@@ -235,6 +235,25 @@ resource "aws_iam_role_policy_attachment" "governance_plan" {
   policy_arn = each.value
 }
 
+# AWSSSOReadOnly covers identitystore Describe and List, not the group lookup terraform uses
+resource "aws_iam_role_policy" "governance_plan_identitystore" {
+  provider = aws.management
+
+  name = "identitystore-lookups"
+  role = aws_iam_role.governance_plan.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = "identitystore:GetGroupId"
+      Resource = [
+        "arn:aws:identitystore::${data.aws_organizations_organization.this.master_account_id}:identitystore/*",
+        "arn:aws:identitystore:::group/*",
+      ]
+    }]
+  })
+}
+
 resource "aws_iam_role" "governance_apply" {
   provider = aws.management
 

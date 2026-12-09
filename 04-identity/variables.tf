@@ -10,6 +10,12 @@ variable "aws_profile" {
   default     = null
 }
 
+variable "assume_role_arn" {
+  description = "Governance role in the management account, set by the pipeline"
+  type        = string
+  default     = null
+}
+
 variable "organization_name" {
   type = string
 }
