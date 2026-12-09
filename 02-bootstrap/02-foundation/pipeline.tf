@@ -98,7 +98,7 @@ resource "aws_iam_role" "pipeline_apply" {
 }
 
 # plan reads the state and only writes lock files, wildcards stay inside the bucket and the org
-#tfsec:ignore:aws-iam-no-policy-wildcards
+#trivy:ignore:aws-iam-no-policy-wildcards
 data "aws_iam_policy_document" "pipeline_plan" {
   statement {
     sid       = "ListStateBucket"
@@ -138,7 +138,7 @@ data "aws_iam_policy_document" "pipeline_plan" {
 }
 
 # wildcards are objects of the state bucket and roles inside the org only
-#tfsec:ignore:aws-iam-no-policy-wildcards
+#trivy:ignore:aws-iam-no-policy-wildcards
 data "aws_iam_policy_document" "pipeline_apply" {
   statement {
     sid       = "ListStateBucket"

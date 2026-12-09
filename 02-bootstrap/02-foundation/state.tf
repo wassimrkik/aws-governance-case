@@ -25,8 +25,8 @@ resource "aws_kms_alias" "state" {
   target_key_id = aws_kms_key.state.key_id
 }
 
-# TODO access logs to the log-archive account once it has a bucket
-#tfsec:ignore:aws-s3-enable-bucket-logging
+# no access logging on the state bucket yet
+#trivy:ignore:aws-s3-enable-bucket-logging
 resource "aws_s3_bucket" "state" {
   provider = aws.deployment
 
