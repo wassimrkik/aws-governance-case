@@ -86,3 +86,19 @@ run "exception_longer_than_90_days_is_refused" {
 
   expect_failures = [aws_organizations_policy.scp]
 }
+
+run "scp_created_by_hand_is_reported" {
+  command = apply
+
+  variables {
+    report_unmanaged = true
+    exceptions       = []
+  }
+
+  override_data {
+    target = data.aws_organizations_policies.scp
+    values = { ids = ["p-FullAWSAccess", "p-byhand01"] }
+  }
+
+  expect_failures = [output.unmanaged_scps]
+}
