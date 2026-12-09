@@ -64,17 +64,7 @@ Repository variables: `DEPLOYMENT_ACCOUNT_ID`, `MANAGEMENT_ACCOUNT_ID`,
 | Change every account | `03-baseline/baseline.yaml`, rolled out a quarter of the accounts at a time |
 | Add a guardrail | A JSON file in `06-guardrails/scps/`, attached to `PolicyStaging` first |
 | Grant an exception | An entry in `06-guardrails/exceptions.tf` with a reason and a date |
+| Receive the Config alerts | `alert_email` in `03-baseline` |
 | Retire an account | Move it to `Suspended`. Closing it stays a manual step |
-
-## Status
-
-Applied in a test organization with Entra ID. Its account quota is low, so
-part of the account list is commented out. Its GitHub plan has no required
-reviewers or branch protection, so the approval is the pull request review.
-The shared network and the security tooling account are designed, not built.
-Until then the log archive account receives the alerts. Set `alert_email` in
-`03-baseline` to subscribe to them, and `config_aggregator = true` for one
-view of the results across accounts, after Config is delegated to that
-account (see the bootstrap README).
 
 No account IDs, emails, keys or state are stored in this repository.
