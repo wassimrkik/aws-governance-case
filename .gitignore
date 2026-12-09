@@ -5,9 +5,10 @@
 crash.log
 .DS_Store
 
-# values stay local, except the examples
+# values stay local, except the examples and the layers the pipeline applies
 *.tfvars
 !*.example.tfvars
+!0[1345]-*/northstar.tfvars
 
 # real backend settings, commit only backend.example.hcl
 backend.local.hcl
