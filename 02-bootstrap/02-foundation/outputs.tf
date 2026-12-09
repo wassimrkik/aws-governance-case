@@ -21,3 +21,7 @@ output "governance_plan_role_arn" {
 output "governance_apply_role_arn" {
   value = aws_iam_role.governance_apply.arn
 }
+
+output "trail_bucket" {
+  value = aws_s3_bucket.trail.bucket
+}

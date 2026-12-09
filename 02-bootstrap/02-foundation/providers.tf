@@ -36,3 +36,18 @@ provider "aws" {
     tags = local.default_tags
   }
 }
+
+provider "aws" {
+  alias   = "log_archive"
+  region  = var.aws_region
+  profile = var.aws_profile
+
+  assume_role {
+    role_arn     = "arn:aws:iam::${local.log_archive_account_id}:role/OrganizationAccountAccessRole"
+    session_name = "terraform-bootstrap"
+  }
+
+  default_tags {
+    tags = local.default_tags
+  }
+}
