@@ -8,7 +8,7 @@ crash.log
 # values stay local, except the examples and the layers the pipeline applies
 *.tfvars
 !*.example.tfvars
-!0[1345]-*/northstar.tfvars
+!0[13456]-*/northstar.tfvars
 
 # real backend settings, commit only backend.example.hcl
 backend.local.hcl
