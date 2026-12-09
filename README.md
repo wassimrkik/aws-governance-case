@@ -23,9 +23,9 @@ Layers are applied in this order, each with its own state.
 | Folder | What it manages |
 | --- | --- |
 | `01-organization` | OU tree |
-| `02-bootstrap` | Deployment account, state bucket, GitHub OIDC and pipeline roles. Run once by hand |
+| `02-bootstrap` | Deployment and security accounts, state bucket, GitHub OIDC and pipeline roles. Run once by hand |
 | `03-baseline` | StackSets with the settings every account starts with, in `baseline.yaml`, and the AWS Config bucket. Run from the deployment account |
-| `04-accounts` | Accounts |
+| `04-accounts` | All other accounts |
 | `05-identity` | Permission sets and group assignments per OU |
 | `06-guardrails` | SCPs in `scps/` and their attachments |
 | `modules` | `ou-tree`, `account-vending`, `identity-access` |

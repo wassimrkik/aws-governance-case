@@ -27,3 +27,13 @@ variable "parent_ou_name" {
   type        = string
   default     = "Infrastructure"
 }
+
+variable "security_accounts" {
+  description = "Account name => root email, e.g. log-archive and security-tooling"
+  type        = map(string)
+}
+
+variable "security_ou_name" {
+  type    = string
+  default = "Security"
+}
