@@ -260,6 +260,7 @@ resource "aws_iam_role_policy_attachment" "governance_plan" {
     "arn:aws:iam::aws:policy/AWSOrganizationsReadOnlyAccess",
     "arn:aws:iam::aws:policy/AWSSSOReadOnly",
     "arn:aws:iam::aws:policy/AWSSSODirectoryReadOnly",
+    "arn:aws:iam::aws:policy/AWSCloudTrail_ReadOnlyAccess",
   ])
 
   role       = aws_iam_role.governance_plan.name
@@ -300,6 +301,7 @@ resource "aws_iam_role_policy_attachment" "governance_apply" {
     "arn:aws:iam::aws:policy/AWSOrganizationsFullAccess",
     "arn:aws:iam::aws:policy/AWSSSOMasterAccountAdministrator",
     "arn:aws:iam::aws:policy/AWSSSODirectoryReadOnly",
+    "arn:aws:iam::aws:policy/AWSCloudTrail_FullAccess",
   ])
 
   role       = aws_iam_role.governance_apply.name

@@ -2,10 +2,10 @@ name: deploy
 
 on:
   pull_request:
-    paths: ["0[13456]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+    paths: ["0[134567]-*/**", "modules/**", ".github/workflows/deploy.yml"]
   push:
     branches: [main]
-    paths: ["0[13456]-*/**", "modules/**", ".github/workflows/deploy.yml"]
+    paths: ["0[134567]-*/**", "modules/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ env:
   AWS_REGION: eu-west-1
   TF_IN_AUTOMATION: "true"
   STATE_BUCKET: northstar-tfstate-${{ vars.DEPLOYMENT_ACCOUNT_ID }}
-  ALL_LAYERS: '["01-organization","03-baseline","04-accounts","05-identity","06-guardrails"]'
+  ALL_LAYERS: '["01-organization","03-baseline","04-accounts","05-identity","06-guardrails","07-audit"]'
 
 jobs:
   changes:
@@ -59,6 +59,10 @@ jobs:
             06-guardrails:
               - 06-guardrails/**
               - 01-organization/**
+              - .github/workflows/deploy.yml
+            07-audit:
+              - 07-audit/**
+              - 03-baseline/log-archive.yaml
               - .github/workflows/deploy.yml
 
   plan:

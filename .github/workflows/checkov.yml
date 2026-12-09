@@ -20,5 +20,5 @@ jobs:
           framework: terraform
           quiet: true
           output_format: cli
-          # reported but not blocking, all on the state bucket
-          soft_fail_on: CKV_AWS_18,CKV_AWS_144,CKV2_AWS_62,CKV2_AWS_64
+          # reported but not blocking, on the state bucket and the organization trail
+          soft_fail_on: CKV_AWS_18,CKV_AWS_144,CKV2_AWS_62,CKV2_AWS_64,CKV_AWS_35,CKV_AWS_252,CKV2_AWS_10

@@ -45,17 +45,20 @@ resource "aws_cloudformation_stack_set" "baseline" {
   }
 }
 
-# the Config bucket, in the log archive account only
+# the Config and trail buckets, in the log archive account only
 resource "aws_cloudformation_stack_set" "log_archive" {
   name             = "${var.organization_name}-log-archive"
-  description      = "Bucket for the AWS Config recordings"
+  description      = "Buckets for the AWS Config recordings and the organization trail"
   permission_model = "SERVICE_MANAGED"
   call_as          = "DELEGATED_ADMIN"
   template_body    = file("${path.module}/log-archive.yaml")
 
   parameters = {
-    BucketName     = local.config_bucket_name
-    OrganizationId = data.aws_organizations_organization.this.id
+    BucketName          = local.config_bucket_name
+    OrganizationId      = data.aws_organizations_organization.this.id
+    TrailBucketName     = local.trail_bucket_name
+    TrailName           = local.trail_name
+    ManagementAccountId = data.aws_organizations_organization.this.master_account_id
   }
 
   auto_deployment {

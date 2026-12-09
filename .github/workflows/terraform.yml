@@ -30,6 +30,7 @@ jobs:
           - 04-accounts
           - 05-identity
           - 06-guardrails
+          - 07-audit
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
