@@ -147,7 +147,8 @@ Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 
 GitHub authenticates with OIDC to the deployment account, and from there
 assumes a governance role in the management account. The repository needs two
-variables, `DEPLOYMENT_ACCOUNT_ID` and `MANAGEMENT_ACCOUNT_ID`.
+variables, `DEPLOYMENT_ACCOUNT_ID` and `MANAGEMENT_ACCOUNT_ID`, and
+`OIDC_REPOSITORY` with the `github_repository` value given to the bootstrap.
 
 ## Drift
 
@@ -164,6 +165,11 @@ There are two ways to close the issue:
 
 The same check catches a failed deployment: a layer that did not apply stays
 different from `main` until it is fixed.
+
+The bootstrap foundation is checked the same way, although the pipeline never
+applies it: the state bucket, the pipeline roles and the organization trail
+are the things most worth knowing about if they change. That issue is closed
+by applying the bootstrap again by hand.
 
 ## Testing
 
