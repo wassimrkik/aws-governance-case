@@ -11,6 +11,7 @@ per account.
 + **Account vending**: A new account is one line with its name, OU and owner.
 + **Access by group and OU**: IAM Identity Center permission sets are assigned to groups synced from Entra ID with SCIM.
 + **Guardrails as files**: One service control policy (SCP) per JSON file, attached to OUs and tried on a staging OU first.
++ **Drift detection**: A daily plan of every layer opens an issue when AWS no longer matches `main`.
 + **Keyless pipeline**: GitHub Actions plans on pull requests and applies on merge, using OIDC and no stored keys.
 
 ### Repository layout
@@ -37,7 +38,7 @@ them.
 | Identity Center with Entra ID and SCIM | Applied |
 | SCPs | Applied |
 | Checks, plan on pull request, apply on merge | Running |
-| Scheduled plan per layer for drift detection | Designed, not built |
+| Daily drift detection | Running |
 | Baseline inside every account, shared services | Designed, not built |
 | Exceptions with an expiry date | Designed, not built |
 
@@ -99,11 +100,28 @@ Closing it is a manual step: the pipeline role is denied `CloseAccount`.
 | `terraform` | Pull request | fmt, validate, tflint, module tests |
 | `trivy`, `checkov` | Pull request | Security scans |
 | `deploy` | Pull request | Plan of each layer with a read-only role, shown in the job summary |
-| `deploy` | Merge to main | Apply of each layer in order, from the `production` environment |
+| `deploy` | Merge to main, or manual run | Apply of each layer in order, from the `production` environment |
+| `drift` | Daily, or manual run | Plan of each layer, opens an issue if AWS differs from `main` |
 
 GitHub authenticates with OIDC to the deployment account, and from there
 assumes a governance role in the management account. The repository needs two
 variables, `DEPLOYMENT_ACCOUNT_ID` and `MANAGEMENT_ACCOUNT_ID`.
+
+## Drift
+
+A change made by hand in AWS, such as an SCP detached in the console, is not
+in git and no pull request shows it. The `drift` workflow plans every layer
+each morning with the read-only role. If a plan is not empty, the job fails
+and opens an issue named after the layer, for example `Drift in 05-guardrails`,
+labelled `infra` and `drift`, with the plan in it.
+
+There are two ways to close the issue:
+
++ **The change was wrong**: Run the `deploy` workflow by hand. It applies `main` again and puts the resource back.
++ **The change should stay**: Open a pull request that brings the code in line with it.
+
+The same check catches a failed deployment: a layer that did not apply stays
+different from `main` until it is fixed.
 
 ## Testing
 

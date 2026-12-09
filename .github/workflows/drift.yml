@@ -1,0 +1,68 @@
+name: drift
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/drift.yml"]
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+  STATE_BUCKET: northstar-tfstate-${{ vars.DEPLOYMENT_ACCOUNT_ID }}
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+    defaults:
+      run:
+        working-directory: ${{ matrix.layer }}
+    env:
+      TF_VAR_assume_role_arn: arn:aws:iam::${{ vars.MANAGEMENT_ACCOUNT_ID }}:role/northstar-governance-plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEPLOYMENT_ACCOUNT_ID }}:role/northstar-pipeline-plan
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
+      - id: plan
+        run: |
+          set +e
+          terraform plan -input=false -lock=false -var-file=northstar.tfvars -detailed-exitcode -out=tfplan
+          echo "exitcode=$?" >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.exitcode == '1'
+        run: exit 1
+      - name: report drift
+        if: steps.plan.outputs.exitcode == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Drift in ${{ matrix.layer }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Found by $RUN_URL"
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/drift.md"
+          open=$(gh issue list --state open --label infra --label drift --search "in:title \"$TITLE\"" --json number --jq 'length')
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$open" = 0 ]; then
+            gh issue create --title "$TITLE" --label infra --label drift --body-file "$RUNNER_TEMP/drift.md"
+          fi
+          exit 1
