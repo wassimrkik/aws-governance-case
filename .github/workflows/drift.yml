@@ -1,0 +1,54 @@
+name: drift
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/drift.yml"]
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+  STATE_BUCKET: northstar-tfstate-${{ vars.DEPLOYMENT_ACCOUNT_ID }}
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [01-organization, 03-accounts, 04-identity, 05-guardrails]
+    defaults:
+      run:
+        working-directory: ${{ matrix.layer }}
+    env:
+      TF_VAR_assume_role_arn: arn:aws:iam::${{ vars.MANAGEMENT_ACCOUNT_ID }}:role/northstar-governance-plan
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEPLOYMENT_ACCOUNT_ID }}:role/northstar-pipeline-plan
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+      - run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET"
+      - id: plan
+        run: terraform plan -input=false -lock=false -var-file=northstar.tfvars -detailed-exitcode
+      - uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        if: failure() && steps.plan.conclusion == 'failure' && github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LAYER: ${{ matrix.layer }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          filename: .github/drift-issue.md
+          update_existing: true
