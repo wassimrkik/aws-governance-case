@@ -20,6 +20,11 @@ permission_sets = {
     managed_policies = ["arn:aws:iam::aws:policy/SecurityAudit"]
     session_duration = "PT8H"
   }
+  Devops = {
+    description      = "Devops team"
+    managed_policies = ["arn:aws:iam::aws:policy/AdministratorAccess"]
+    session_duration = "PT1H"
+  }
 }
 
 # groups are synced from Entra ID
@@ -34,4 +39,5 @@ assignments = [
   { group = "aws-developers", permission_set = "Developer", ou = "Workloads/Test" },
   { group = "aws-developers", permission_set = "ReadOnly", ou = "Workloads/Prod" },
   { group = "aws-developers", permission_set = "PlatformAdmin", ou = "Sandbox" },
+  { group = "aws-devops", permission_set = "Devops", ou = "Workloads/Dev" },
 ]
