@@ -4,7 +4,7 @@ organization_name = "northstar"
 attachments = {
   Root = ["deny-leave-org", "deny-root-user", "protect-security-services"]
 
-  Workloads        = ["deny-iam-users", "restrict-regions"]
+  Workloads        = ["deny-iam-users", "restrict-regions", "require-permissions-boundary", "protect-platform-roles"]
   "Workloads/Prod" = ["require-owner-tag"]
 
   Sandbox   = ["restrict-regions"]
